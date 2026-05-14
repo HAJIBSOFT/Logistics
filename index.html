@@ -2,357 +2,202 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no text-sm">
-    <title>نظام إدارة المطعم المتكامل</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة مطعمي - الاحترافي</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
-        body { font-family: 'Tajawal', sans-serif; background-color: #f3f4f6; }
-        .card { background: white; border-radius: 1.2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #f0f2f5; }
+        .admin-sidebar { background: #1a202c; color: white; }
         .view-section { display: none; }
-        .active-view { display: block; animation: fadeIn 0.3s ease; }
-        .tab-btn.active { color: #4f46e5; border-bottom: 3px solid #4f46e5; background: #eef2ff; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @media print {
-            .no-print { display: none !important; }
-            #printableReport { display: block !important; padding: 0; }
-            body { background: white; }
-        }
+        .active { display: block; }
+        @media print { .no-print { display: none; } }
     </style>
 </head>
-<body class="bg-gray-50">
+<body>
 
-    <div id="appContent" class="min-h-screen">
-        <!-- الهيدر -->
-        <header id="mainHeader" class="bg-white border-b sticky top-0 z-50 hidden shadow-sm">
-            <div class="container mx-auto px-4 h-16 flex justify-between items-center">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-utensils text-xs"></i></div>
-                    <div class="leading-tight">
-                        <p id="userInfo" class="text-xs font-black text-gray-800"></p>
-                        <p id="branchInfo" class="text-[9px] text-indigo-500 font-bold"></p>
-                    </div>
-                </div>
-                <button onclick="logout()" class="text-gray-400 p-2"><i class="fas fa-sign-out-alt"></i></button>
+<div id="app" class="min-h-screen">
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginView" class="view-section active flex items-center justify-center h-screen">
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-96">
+            <div class="text-center mb-8">
+                <i class="fas fa-utensils text-5xl text-orange-500 mb-4"></i>
+                <h2 class="text-2xl font-bold">تسجيل الدخول</h2>
             </div>
-            <!-- تبويبات المدير والموظف -->
-            <div id="adminTabs" class="flex border-t no-print hidden">
-                <button onclick="showTab('orders', this)" class="tab-btn active flex-1 py-3 text-[10px] font-bold">الطلبات</button>
-                <button onclick="showTab('users', this)" class="tab-btn flex-1 py-3 text-[10px] font-bold">الموظفين</button>
-                <button onclick="showTab('reports', this)" class="tab-btn flex-1 py-3 text-[10px] font-bold">التقارير</button>
+            <input type="text" id="user" placeholder="اسم المستخدم" class="w-full p-4 mb-4 border rounded-2xl outline-none">
+            <input type="password" id="pass" placeholder="كلمة المرور" class="w-full p-4 mb-6 border rounded-2xl outline-none">
+            <button onclick="login()" class="w-full bg-orange-500 text-white py-4 rounded-2xl font-bold hover:bg-orange-600 transition">دخول النظام</button>
+        </div>
+    </div>
+
+    <!-- لوحة المدير العام -->
+    <div id="adminView" class="view-section h-screen flex">
+        <aside class="w-64 admin-sidebar p-6 hidden md:block">
+            <h1 class="text-xl font-bold mb-10 text-orange-500 underline">الإدارة العامة</h1>
+            <nav class="space-y-4">
+                <button onclick="showAdminSection('users')" class="w-full text-right p-3 hover:bg-gray-700 rounded-lg"><i class="fas fa-users ml-2"></i> المستخدمين</button>
+                <button onclick="showAdminSection('reports')" class="w-full text-right p-3 hover:bg-gray-700 rounded-lg"><i class="fas fa-chart-line ml-2"></i> التقارير</button>
+                <button onclick="logout()" class="w-full text-right p-3 text-red-400 mt-20"><i class="fas fa-sign-out-alt ml-2"></i> خروج</button>
+            </nav>
+        </aside>
+        <main class="flex-1 p-8 overflow-y-auto">
+            <div id="section-users" class="admin-sub active">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">إدارة الموظفين والمناديب</h2>
+                    <button onclick="toggleUserModal()" class="bg-blue-600 text-white px-6 py-2 rounded-xl text-sm font-bold">+ إضافة حساب</button>
+                </div>
+                <div id="usersTable" class="grid gap-4"></div>
             </div>
-        </header>
-
-        <main class="container mx-auto p-4 max-w-2xl">
-            <!-- تسجيل الدخول -->
-            <section id="loginView" class="view-section active-view pt-20">
-                <div class="card p-8 text-center max-w-sm mx-auto border border-gray-100">
-                    <h2 class="text-2xl font-black text-gray-800 mb-2">مرحباً بك</h2>
-                    <p class="text-gray-400 text-xs mb-8">نظام إدارة الفروع والمناديب</p>
-                    <input type="text" id="username" placeholder="اسم المستخدم" class="w-full p-4 bg-gray-50 rounded-xl mb-4 border outline-none focus:border-indigo-500">
-                    <input type="password" id="password" placeholder="كلمة المرور" class="w-full p-4 bg-gray-50 rounded-xl mb-6 border outline-none focus:border-indigo-500">
-                    <button onclick="login()" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-indigo-100">دخول</button>
-                </div>
-            </section>
-
-            <!-- واجهة المدير والموظف -->
-            <section id="adminView" class="view-section space-y-6">
-                
-                <!-- تبويب الطلبات -->
-                <div id="tab-orders" class="admin-tab-content space-y-4">
-                    <button onclick="toggleForm()" class="w-full bg-indigo-600 text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg">
-                        <i class="fas fa-plus-circle"></i> إضافة طلب جديد
-                    </button>
-
-                    <div id="orderForm" class="hidden card p-6 space-y-3 border-2 border-dashed border-indigo-100">
-                        <input id="cName" placeholder="اسم العميل" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                        <input id="cPhone" placeholder="رقم الهاتف" class="w-full p-3 bg-gray-50 rounded-xl border text-sm text-left" dir="ltr">
-                        <input id="cAddress" placeholder="رابط الموقع / العنوان" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                        <div class="flex gap-2">
-                            <input id="cAmount" type="number" placeholder="المبلغ" class="w-1/2 p-3 bg-gray-50 rounded-xl border text-sm">
-                            <select id="cMethod" class="w-1/2 p-3 bg-gray-50 rounded-xl border text-xs font-bold">
-                                <option value="COD">عند الاستلام</option>
-                                <option value="Prepaid">مدفوع مسبقاً</option>
-                            </select>
-                        </div>
-                        <select id="cDriver" class="w-full p-3 bg-indigo-50 text-indigo-700 font-bold rounded-xl border border-indigo-200"></select>
-                        <button onclick="addOrder()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">تأكيد وإرسال للمندوب</button>
-                    </div>
-
-                    <div id="adminOrdersTable" class="space-y-3"></div>
-                </div>
-
-                <!-- تبويب إدارة الموظفين -->
-                <div id="tab-users" class="admin-tab-content hidden space-y-4">
-                    <div class="card p-6">
-                        <h3 class="font-bold text-sm mb-4"><i class="fas fa-user-plus ml-2"></i>إنشاء حساب جديد</h3>
-                        <div class="space-y-3">
-                            <input id="newName" placeholder="الاسم الكامل" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                            <input id="newUsername" placeholder="اسم المستخدم (للدخول)" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                            <input id="newPassword" placeholder="كلمة المرور" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                            <select id="newRole" class="w-full p-3 bg-gray-50 rounded-xl border text-sm font-bold">
-                                <option value="driver">مندوب توصيل</option>
-                                <option value="branch">موظف فرع</option>
-                                <option value="admin">مدير عام</option>
-                            </select>
-                            <input id="newBranchId" placeholder="اسم الفرع (مثال: فرع الرياض)" class="w-full p-3 bg-gray-50 rounded-xl border text-sm">
-                            <button onclick="addNewUser()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold">حفظ البيانات</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- تبويب التقارير -->
-                <div id="tab-reports" class="admin-tab-content hidden space-y-4 no-print">
-                    <div class="card p-6">
-                        <h3 class="font-bold text-sm mb-4"><i class="fas fa-file-invoice ml-2"></i>فلترة التقارير</h3>
-                        <div class="grid grid-cols-2 gap-3 mb-4">
-                            <div><label class="text-[10px] font-bold text-gray-400">من تاريخ</label><input type="date" id="repFrom" class="w-full p-2 bg-gray-50 border rounded-lg text-xs"></div>
-                            <div><label class="text-[10px] font-bold text-gray-400">إلى تاريخ</label><input type="date" id="repTo" class="w-full p-2 bg-gray-50 border rounded-lg text-xs"></div>
-                        </div>
-                        <select id="repBranch" class="w-full p-3 bg-gray-50 border rounded-lg text-sm mb-4 font-bold"></select>
-                        <button onclick="generateReport()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">عرض التقرير المفصل</button>
-                    </div>
-
-                    <div id="reportArea" class="hidden space-y-4">
-                        <button onclick="window.print()" class="w-full bg-gray-800 text-white py-2 rounded-xl font-bold text-xs"><i class="fas fa-print ml-2"></i>طباعة بصيغة PDF</button>
-                        <div id="printableReport" class="card p-8 bg-white text-right border"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- واجهة المندوب -->
-            <section id="driverView" class="view-section">
-                <h2 class="text-xl font-black mb-4">طلباتي</h2>
-                <div id="driverOrdersList" class="space-y-4"></div>
-            </section>
+            <div id="section-reports" class="admin-sub hidden">
+                <h2 class="text-2xl font-bold mb-6">تقارير الفروع</h2>
+                <div id="reportsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
         </main>
     </div>
 
-    <!-- لودر الانتظار -->
-    <div id="loadingOverlay" class="fixed inset-0 bg-white/90 z-[20000] hidden flex flex-col items-center justify-center">
-        <div class="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-2"></div>
-        <p class="text-[10px] font-bold text-gray-500">جاري معالجة البيانات...</p>
+    <!-- لوحة الفرع -->
+    <div id="branchView" class="view-section">
+        <header class="bg-white p-4 shadow-sm flex justify-between items-center">
+            <div class="font-bold text-lg"><i class="fas fa-store ml-2 text-orange-500"></i> <span id="brName"></span></div>
+            <button onclick="logout()" class="text-red-500"><i class="fas fa-power-off"></i></button>
+        </header>
+        <div class="p-6 max-w-2xl mx-auto">
+            <div class="bg-white p-6 rounded-3xl shadow-sm mb-6">
+                <h3 class="font-bold mb-4">تسجيل طلب جديد</h3>
+                <div class="space-y-3">
+                    <input id="oname" placeholder="اسم العميل" class="w-full p-3 bg-gray-50 border rounded-xl">
+                    <input id="ophone" placeholder="رقم الجوال" class="w-full p-3 bg-gray-50 border rounded-xl">
+                    <input id="oaddr" placeholder="العنوان" class="w-full p-3 bg-gray-50 border rounded-xl">
+                    <input id="oamt" type="number" placeholder="المبلغ" class="w-full p-3 bg-gray-50 border rounded-xl">
+                    <select id="odriver" class="w-full p-3 bg-orange-50 border border-orange-200 rounded-xl font-bold"></select>
+                    <button onclick="addOrder()" class="w-full bg-orange-500 text-white py-3 rounded-xl font-bold">إرسال للمندوب</button>
+                </div>
+            </div>
+            <div id="branchOrders" class="space-y-4"></div>
+        </div>
     </div>
+</div>
 
-    <script>
-        const API_URL = 'https://script.google.com/macros/s/AKfycbw-3cLl-MEDNaTYcYoeJ-Mf0STq3-vDo_hPqPampxMtGKHxkOK1YjjyB_SUNQceWO6d/exec';
-        let allOrders = [];
+<!-- مودال إضافة مستخدم -->
+<div id="userModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-3xl w-full max-w-md">
+        <h3 class="text-xl font-bold mb-4">إنشاء حساب جديد</h3>
+        <input id="nu" placeholder="اسم المستخدم" class="w-full p-3 mb-2 border rounded-xl">
+        <input id="np" placeholder="كلمة المرور" class="w-full p-3 mb-2 border rounded-xl">
+        <input id="nname" placeholder="الاسم الكامل" class="w-full p-3 mb-2 border rounded-xl">
+        <select id="nrole" class="w-full p-3 mb-2 border rounded-xl">
+            <option value="branch">موظف فرع</option>
+            <option value="driver">مندوب</option>
+            <option value="admin">مدير عام</option>
+        </select>
+        <input id="nbranch" placeholder="الفرع (مثال: فرع 1)" class="w-full p-3 mb-4 border rounded-xl">
+        <div class="flex gap-2">
+            <button onclick="addUser()" class="flex-1 bg-green-500 text-white py-3 rounded-xl font-bold">حفظ</button>
+            <button onclick="toggleUserModal()" class="flex-1 bg-gray-200 py-3 rounded-xl">إلغاء</button>
+        </div>
+    </div>
+</div>
 
-        // تسجيل الدخول
-        async function login() {
-            const u = document.getElementById('username').value;
-            const p = document.getElementById('password').value;
-            if(!u || !p) return alert("أدخل البيانات");
-            showLoader(true);
-            try {
-                const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', username: u, password: p }) });
-                const data = await res.json();
-                if(data.success) { localStorage.setItem('deliveryUser', JSON.stringify(data)); initApp(); }
-                else alert("بيانات الدخول خاطئة");
-            } catch(e) { alert("خطأ في الاتصال"); }
-            showLoader(false);
-        }
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzO6yKy0ZQFiIVw-juxo6U9K_nFeWSf53Vo6IgzHJw0dLDglOzg8eOsTbSAz9agVh0G/exec';
+let user = null;
 
-        // بدء التطبيق
-        function initApp() {
-            const user = JSON.parse(localStorage.getItem('deliveryUser'));
-            if(!user) return;
-            document.getElementById('loginView').classList.remove('active-view');
-            document.getElementById('mainHeader').classList.remove('hidden');
-            document.getElementById('userInfo').innerText = user.name;
-            document.getElementById('branchInfo').innerText = user.branchId ? `فرع: ${user.branchId}` : "الإدارة العامة";
-            
-            if(user.role === 'admin' || user.role === 'branch') {
-                document.getElementById('adminTabs').classList.remove('hidden');
-                switchView('adminView');
-                refreshAdmin();
-            } else {
-                switchView('driverView');
-                refreshDriver();
-            }
-        }
+async function login() {
+    const u = document.getElementById('user').value;
+    const p = document.getElementById('pass').value;
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'login', username: u, password: p }) });
+    const data = await res.json();
+    if(data.success) {
+        user = data;
+        localStorage.setItem('user', JSON.stringify(data));
+        renderApp();
+    } else alert("خطأ في البيانات");
+}
 
-        // تبديل التبويبات
-        function showTab(tab, btn) {
-            document.querySelectorAll('.admin-tab-content').forEach(t => t.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById('tab-' + tab).classList.remove('hidden');
-            btn.classList.add('active');
-        }
+function renderApp() {
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+    if(user.role === 'admin') {
+        document.getElementById('adminView').classList.add('active');
+        loadAdminData();
+    } else if(user.role === 'branch') {
+        document.getElementById('branchView').classList.add('active');
+        document.getElementById('brName').innerText = user.branchId;
+        loadBranchData();
+    }
+}
 
-        // إضافة مستخدم جديد
-        async function addNewUser() {
-            const data = {
-                action: 'addUser',
-                newName: document.getElementById('newName').value,
-                newUsername: document.getElementById('newUsername').value,
-                newPassword: document.getElementById('newPassword').value,
-                newRole: document.getElementById('newRole').value,
-                newBranchId: document.getElementById('newBranchId').value
-            };
-            if(!data.newUsername) return alert("أكمل البيانات");
-            showLoader(true);
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify(data) });
-            alert("تم حفظ المستخدم بنجاح");
-            showLoader(false);
-            location.reload();
-        }
+async function loadBranchData() {
+    const resD = await fetch(`${API}?action=getDriversByBranch&branchId=${user.branchId}`);
+    const drivers = await resD.json();
+    document.getElementById('odriver').innerHTML = drivers.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
 
-        // إضافة طلب
-        async function addOrder() {
-            const user = JSON.parse(localStorage.getItem('deliveryUser'));
-            const data = {
-                action: 'addOrder',
-                customerName: document.getElementById('cName').value,
-                customerPhone: document.getElementById('cPhone').value,
-                address: document.getElementById('cAddress').value,
-                amount: document.getElementById('cAmount').value,
-                paymentMethod: document.getElementById('cMethod').value,
-                driverId: document.getElementById('cDriver').value,
-                branchId: user.branchId || "الرئيسي"
-            };
-            if(!data.customerName || !data.driverId) return alert("أكمل بيانات العميل والمندوب");
-            showLoader(true);
-            await fetch(API_URL, { method: 'POST', body: JSON.stringify(data) });
-            showLoader(false);
-            alert("تم إرسال الطلب للمندوب");
-            toggleForm();
-            refreshAdmin();
-        }
+    const resO = await fetch(`${API}?action=getOrders&branchId=${user.branchId}`);
+    const orders = await resO.json();
+    document.getElementById('branchOrders').innerHTML = orders.reverse().map(o => `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border-r-4 ${o.Status == 'Pending' ? 'border-orange-400' : 'border-green-400'}">
+            <div class="flex justify-between font-bold"><span>${o.CustomerName}</span><span class="text-orange-500">${o.Amount} ريال</span></div>
+            <div class="text-xs text-gray-400 mt-1">المندوب: ${o.DriverID} | الحالة: ${o.Status}</div>
+        </div>
+    `).join('');
+}
 
-        // تحديث واجهة المدير
-        async function refreshAdmin() {
-            const user = JSON.parse(localStorage.getItem('deliveryUser'));
-            const branchParam = user.role === 'branch' ? `&branchId=${user.branchId}` : '';
-            try {
-                const resO = await fetch(`${API_URL}?action=getOrders${branchParam}`);
-                allOrders = await resO.json();
-                const resD = await fetch(`${API_URL}?action=getDrivers${branchParam}`);
-                const drivers = await resD.json();
+async function loadAdminData() {
+    // تحميل الموظفين
+    const resU = await fetch(`${API}?action=getAllUsers`);
+    const users = await resU.json();
+    document.getElementById('usersTable').innerHTML = users.map(u => `
+        <div class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
+            <div><p class="font-bold">${u.name} <span class="text-[10px] bg-gray-100 p-1 rounded">${u.role}</span></p>
+            <p class="text-xs text-indigo-500 font-bold">الفرع الحالي: ${u.branch}</p></div>
+            <button onclick="changeBranchPrompt('${u.user}')" class="text-blue-500 text-xs"><i class="fas fa-edit"></i> تغيير الفرع</button>
+        </div>
+    `).join('');
 
-                document.getElementById('cDriver').innerHTML = '<option value="">اختر المندوب المتاح...</option>' + 
-                    drivers.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
-                
-                // تحديث قائمة الفروع في التقارير
-                const branches = [...new Set(allOrders.map(o => o.BranchID))];
-                document.getElementById('repBranch').innerHTML = '<option value="All">كل الفروع</option>' + 
-                    branches.map(b => `<option value="${b}">${b}</option>`).join('');
+    // تحميل التقارير لكل فرع
+    const resO = await fetch(`${API}?action=getOrders`);
+    const orders = await resO.json();
+    const branches = [...new Set(orders.map(o => o.BranchID))];
+    document.getElementById('reportsContainer').innerHTML = branches.map(b => {
+        const brOrders = orders.filter(o => o.BranchID == b);
+        const total = brOrders.reduce((sum, o) => sum + Number(o.Amount), 0);
+        return `
+            <div class="bg-white p-6 rounded-3xl shadow-sm border-t-4 border-orange-500">
+                <h4 class="font-black text-lg mb-2">${b}</h4>
+                <div class="flex justify-between text-sm"><span>عدد الطلبات:</span> <b>${brOrders.length}</b></div>
+                <div class="flex justify-between text-sm"><span>إجمالي المبيعات:</span> <b class="text-green-600">${total} ريال</b></div>
+            </div>
+        `;
+    }).join('');
+}
 
-                renderOrders(allOrders);
-            } catch(e) {}
-        }
+async function changeBranchPrompt(userId) {
+    const newBranch = prompt("أدخل اسم الفرع الجديد:");
+    if(newBranch) {
+        await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'updateUserBranch', userId, newBranch }) });
+        loadAdminData();
+    }
+}
 
-        function renderOrders(orders) {
-            document.getElementById('adminOrdersTable').innerHTML = orders.slice(-15).reverse().map(o => `
-                <div class="card p-4 flex justify-between items-center text-[11px] border-r-4 ${getStatusBorder(o.Status)}">
-                    <div><p class="font-black">${o.CustomerName}</p><p class="text-gray-400">${o.DriverID}</p></div>
-                    <div class="text-left"><p class="font-black text-indigo-600">${o.Amount} ريال</p><p class="${getStatusText(o.Status)} font-bold">${translateStatus(o.Status)}</p></div>
-                </div>`).join('');
-        }
+async function addUser() {
+    const data = {
+        action: 'addUser', u: document.getElementById('nu').value, p: document.getElementById('np').value,
+        name: document.getElementById('nname').value, role: document.getElementById('nrole').value,
+        branch: document.getElementById('nbranch').value
+    };
+    await fetch(API, { method: 'POST', body: JSON.stringify(data) });
+    toggleUserModal();
+    loadAdminData();
+}
 
-        // التقارير الاحترافية
-        async function generateReport() {
-            const from = document.getElementById('repFrom').value;
-            const to = document.getElementById('repTo').value;
-            const branch = document.getElementById('repBranch').value;
-            if(!from || !to) return alert("اختر التاريخ");
+function showAdminSection(s) {
+    document.querySelectorAll('.admin-sub').forEach(sec => sec.classList.add('hidden'));
+    document.getElementById('section-'+s).classList.remove('hidden');
+}
 
-            showLoader(true);
-            const res = await fetch(`${API_URL}?action=getFullReport&from=${from}&to=${to}&branch=${branch}`);
-            const data = await res.json();
-            showLoader(false);
-
-            let total = 0;
-            let success = data.filter(o => o.Status === 'Delivered');
-            success.forEach(o => total += Number(o.Amount));
-
-            const reportHtml = `
-                <div class="text-center border-b-2 border-double pb-6 mb-6">
-                    <h1 class="text-2xl font-black text-gray-800">تقرير المبيعات والعمليات</h1>
-                    <p class="text-sm text-gray-500 mt-2">من تاريخ ${from} إلى ${to}</p>
-                    <p class="text-xs font-bold text-indigo-600 mt-1">الفرع المستهدف: ${branch === 'All' ? 'جميع الفروع' : branch}</p>
-                </div>
-                <div class="grid grid-cols-3 gap-4 mb-8">
-                    <div class="bg-gray-50 p-4 rounded-2xl border text-center">
-                        <p class="text-[10px] text-gray-400 mb-1">إجمالي الطلبات</p>
-                        <p class="text-lg font-black">${data.length}</p>
-                    </div>
-                    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 text-center">
-                        <p class="text-[10px] text-emerald-500 mb-1">تم التوصيل</p>
-                        <p class="text-lg font-black text-emerald-700">${success.length}</p>
-                    </div>
-                    <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 text-center">
-                        <p class="text-[10px] text-indigo-500 mb-1">المبلغ المحصل</p>
-                        <p class="text-lg font-black text-indigo-700">${total.toFixed(2)}</p>
-                    </div>
-                </div>
-                <table class="w-full text-[10px] text-right border-collapse">
-                    <thead>
-                        <tr class="bg-gray-100 border-b">
-                            <th class="p-3">التاريخ</th>
-                            <th class="p-3">العميل</th>
-                            <th class="p-3">المندوب</th>
-                            <th class="p-3">الفرع</th>
-                            <th class="p-3">المبلغ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${data.map(o => `<tr class="border-b">
-                            <td class="p-3">${new Date(o.Timestamp).toLocaleDateString('ar-SA')}</td>
-                            <td class="p-3 font-bold">${o.CustomerName}</td>
-                            <td class="p-3">${o.DriverID}</td>
-                            <td class="p-3">${o.BranchID}</td>
-                            <td class="p-3 font-black">${o.Amount}</td>
-                        </tr>`).join('')}
-                    </tbody>
-                </table>
-                <div class="mt-10 text-center text-[9px] text-gray-300 italic">تم استخراج هذا التقرير تلقائياً بواسطة نظام الإدارة</div>
-            `;
-            document.getElementById('printableReport').innerHTML = reportHtml;
-            document.getElementById('reportArea').classList.remove('hidden');
-        }
-
-        // تحديث واجهة المندوب
-        async function refreshDriver() {
-            const user = JSON.parse(localStorage.getItem('deliveryUser'));
-            try {
-                const res = await fetch(`${API_URL}?action=getOrders`);
-                const orders = await res.json();
-                const myOrders = orders.filter(o => o.driverId == user.id && o.Status !== 'Delivered');
-                
-                document.getElementById('driverOrdersList').innerHTML = myOrders.reverse().map(o => `
-                    <div class="card p-6 border-r-8 ${getStatusBorder(o.Status)}">
-                        <div class="flex justify-between items-start mb-4">
-                            <div><h3 class="font-black text-gray-800">${o.CustomerName}</h3><p class="text-[10px] text-gray-400">#${o.OrderID}</p></div>
-                            <span class="text-[10px] px-3 py-1 rounded-full font-black ${getStatusText(o.Status)}">${translateStatus(o.Status)}</span>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-xl flex justify-between items-center mb-4">
-                            <div><p class="text-[9px] text-gray-400 uppercase">المبلغ</p><p class="font-black text-indigo-600">${o.Amount} ريال</p></div>
-                            <a href="https://wa.me/${o.CustomerPhone}" class="text-emerald-500 text-xl"><i class="fab fa-whatsapp"></i></a>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="${o.Address}" target="_blank" class="flex-1 bg-blue-500 text-white text-center py-3 rounded-xl font-bold text-xs">فتح الموقع</a>
-                            <select onchange="updateStatus('${o.OrderID}', this.value)" class="flex-1 bg-gray-800 text-white py-3 rounded-xl font-bold text-[10px] outline-none">
-                                <option value="">تحديث الحالة</option>
-                                <option value="Out for Delivery">جاري التوصيل</option>
-                                <option value="Delivered">تم التوصيل</option>
-                                <option value="Cancelled">فشل التسليم</option>
-                            </select>
-                        </div>
-                    </div>`).join('');
-            } catch(e) {}
-        }
-
-        async function updateStatus(id, s) { if(!s) return; showLoader(true); await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'updateStatus', orderId: id, status: s }) }); refreshDriver(); showLoader(false); }
-        function translateStatus(s) { const m = { 'Pending': 'قيد المعالجة', 'Out for Delivery': 'في الطريق', 'Delivered': 'مكتمل', 'Cancelled': 'ملغي' }; return m[s] || s; }
-        function getStatusBorder(s) { if(s === 'Delivered') return 'border-emerald-500'; if(s === 'Out for Delivery') return 'border-blue-500'; return 'border-amber-500'; }
-        function getStatusText(s) { if(s === 'Delivered') return 'text-emerald-600'; if(s === 'Out for Delivery') return 'text-blue-600'; return 'text-amber-600'; }
-        function toggleForm() { document.getElementById('orderForm').classList.toggle('hidden'); }
-        function showLoader(s) { document.getElementById('loadingOverlay').classList.toggle('hidden', !s); }
-        function switchView(id) { document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active-view')); document.getElementById(id).classList.add('active-view'); }
-        function logout() { localStorage.removeItem('deliveryUser'); location.reload(); }
-        window.onload = () => { if(localStorage.getItem('deliveryUser')) initApp(); };
-    </script>
+function toggleUserModal() { document.getElementById('userModal').classList.toggle('hidden'); document.getElementById('userModal').classList.toggle('flex'); }
+function logout() { localStorage.clear(); location.reload(); }
+window.onload = () => { if(localStorage.getItem('user')) { user = JSON.parse(localStorage.getItem('user')); renderApp(); } };
+</script>
 </body>
 </html>
